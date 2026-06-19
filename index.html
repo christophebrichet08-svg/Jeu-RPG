@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Les Légendes des Ardennes</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="game-wrap">
+    <header id="topbar">
+      <h1>⚔️ Les Légendes des Ardennes</h1>
+    </header>
+
+    <div id="stage">
+      <canvas id="game" width="768" height="528"></canvas>
+
+      <!-- Écran titre -->
+      <div id="title-screen" class="overlay">
+        <div class="panel">
+          <h2>Les Légendes des Ardennes</h2>
+          <p class="sub">Un conte interactif inspiré du folklore ardennais</p>
+          <p class="lore">
+            La forêt des Ardennes est tombée sous une ombre maudite.
+            Le grand cheval <b>Bayard</b> a disparu et le <b>Sanglier Maudit</b>
+            sème la terreur. Retrouve les <b>trois Pierres de Fée</b> pour
+            briser le sortilège et libérer la légende.
+          </p>
+          <button id="start-btn">▶ Commencer l'aventure</button>
+          <div class="controls">
+            <b>Commandes</b> — Déplacements : flèches ou <kbd>Z</kbd><kbd>Q</kbd><kbd>S</kbd><kbd>D</kbd>
+            · Épée : <kbd>Espace</kbd> ou <kbd>X</kbd> · Parler/Action : <kbd>E</kbd>
+          </div>
+        </div>
+      </div>
+
+      <!-- Boîte de dialogue -->
+      <div id="dialogue" class="hidden">
+        <div id="dialogue-name"></div>
+        <div id="dialogue-text"></div>
+        <div id="dialogue-hint">▼ Espace / E</div>
+      </div>
+
+      <!-- Écran de fin -->
+      <div id="end-screen" class="overlay hidden">
+        <div class="panel">
+          <h2 id="end-title"></h2>
+          <p id="end-text"></p>
+          <button id="restart-btn">↺ Rejouer</button>
+        </div>
+      </div>
+    </div>
+
+    <footer id="hud-help">
+      Astuce : explore la forêt, parle aux habitants et coupe les buissons.
+    </footer>
+  </div>
+
+  <script src="js/data.js"></script>
+  <script src="js/world.js"></script>
+  <script src="js/entities.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>
