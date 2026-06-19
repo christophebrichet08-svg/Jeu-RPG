@@ -1,250 +1,124 @@
 /* =========================================================================
-   data.js — Constantes, cartes du monde, contenu narratif
-   Thème : Les légendes des Ardennes (Bayard, les Nutons, le Sanglier Maudit,
-   la Fée de la Semois...)
+   data.js — Créatures légendaires, attaques, types, progression
    ========================================================================= */
 
-const TILE = 48;          // taille d'une tuile en pixels
-const COLS = 16;          // largeur d'un écran en tuiles
-const ROWS = 11;          // hauteur d'un écran en tuiles
+/* Table des types : multiplicateur attaquant -> défenseur */
+const TYPES = ['Bête', 'Esprit', 'Fée', 'Terre'];
+const TYPE_CHART = {
+  'Fée':    { 'Esprit': 1.5, 'Bête': 0.75 },
+  'Esprit': { 'Bête': 1.5, 'Fée': 0.75 },
+  'Bête':   { 'Terre': 1.5, 'Esprit': 0.75 },
+  'Terre':  { 'Fée': 1.5, 'Bête': 0.75 },
+};
+function typeMult(atkType, defType) {
+  return (TYPE_CHART[atkType] && TYPE_CHART[atkType][defType]) || 1;
+}
 
-/* Tuiles solides (bloquent le déplacement) */
-const SOLID = new Set(['T', 'W', 'R', 'h', 'b', 'X', 'c']);
-/* 'b' = buisson (devient '.' une fois coupé), 'c' = entrée décorative,
-   'X' = rocher scellé (s'ouvre quand les 3 Pierres sont réunies) */
-
-/* -------------------------------------------------------------------------
-   CARTES — chaque écran fait 16 colonnes x 11 lignes.
-   Légende :
-     .  herbe        T  arbre        W  eau         R  rocher
-     P  sentier      B  pont         f  fleur       b  buisson
-     h  mur/maison   d  porte (déco) s  panneau     X  rocher scellé
-     ~  herbes hautes
-   ------------------------------------------------------------------------- */
-const MAPS = {
-  // ---- Village d'Olloy (départ) — écran central ----
-  '1,1': [
-    'TTTTTTT..TTTTTTT',
-    'T....f.......f.T',
-    'T..hhhhh..hhhh.T',
-    'T..hhdhh..hdhh.T',
-    '....f.....f.....',
-    '..PPPPPPPPPPPP..',
-    '....f.....s.....',
-    'T....PP..PP....T',
-    'T..f..PPPP..f..T',
-    'T......PP......T',
-    'TTTTTTTXXTTTTTTT',
-  ],
-
-  // ---- Forêt du Nord (au-dessus du village) — la Fée ----
-  '1,0': [
-    'TTTTTTTTTTTTTTTT',
-    'T..b..f....b...T',
-    'T..............T',
-    'T...b....TT..b.T',
-    'T......f.......T',
-    'T..TT......b...T',
-    'T...b....f.....T',
-    'T.....b........T',
-    'T..f......b....T',
-    'T...........f..T',
-    'TTTTTTT..TTTTTTT',
-  ],
-
-  // ---- Rivière de la Semois (à gauche du village) — le Bûcheron ----
-  // Entrée par la droite (lignes 4-6) ; un pont franchit la Semois.
-  '0,1': [
-    'TTTTTTTTTTTTTTTT',
-    'T..f....WW.....T',
-    'T......WWWW....T',
-    'T.b...WWWWW....T',
-    '....PPBBBBPPPP..',
-    '....PPBBBBPPPP..',
-    '....PPBBBBPPPP..',
-    'T.b...WWWWW....T',
-    'T......WWWW....T',
-    'T..f....WW....fT',
-    'TTTTTTTTTTTTTTTT',
-  ],
-
-  // ---- Bois Sombre (à droite du village) — créatures ----
-  '2,1': [
-    'TTTTTTT..TTTTTTT',
-    'T.~..b....~....T',
-    'T....~....b....T',
-    '..~......~.....T',
-    '..PPPP..~...~..T',
-    '..f..PPPPPPPP..T',
-    '..~......b.....T',
-    'T...~........~.T',
-    'T..b....~..b...T',
-    'T....~.....~...T',
-    'TTTTTTTTTTTTTTTT',
-  ],
-
-  // ---- Grotte des Nutons (au-dessus du bois sombre) — entrée par le bas ----
-  '2,0': [
-    'TTTTTTTTTTTTTTTT',
-    'TRRRRRRRRRRRRRRT',
-    'TR....f..f....RT',
-    'TR.b........b.RT',
-    'TR...R....R...RT',
-    'TR....s.......RT',
-    'TR...R....R...RT',
-    'TR.b........b.RT',
-    'TR....f..f....RT',
-    'TRRRRRR..RRRRRRT',
-    'TTTTTTT..TTTTTTT',
-  ],
-
-  // ---- Clairière du Sanglier (sous le village) — le Boss ----
-  '1,2': [
-    'TTTTTTT..TTTTTTT',
-    'T..f.......f...T',
-    'T.....~~~......T',
-    'T...~~~~~~~~...T',
-    'T..~~~~~~~~~~..T',
-    'T..~~~~~~~~~~..T',
-    'T..~~~~~~~~~~..T',
-    'T...~~~~~~~~...T',
-    'T.....~~~......T',
-    'T...f.......f..T',
-    'TTTTTTTTTTTTTTTT',
-  ],
+/* Attaques : power 0 = effet spécial */
+const MOVES = {
+  charge:          { name: 'Charge',          type: 'Bête',   power: 8 },
+  coup_de_boutoir: { name: 'Coup de Boutoir', type: 'Bête',   power: 12 },
+  morsure:         { name: 'Morsure',         type: 'Bête',   power: 10 },
+  hurlement:       { name: 'Hurlement',       type: 'Bête',   power: 0, effect: 'buffAtk' },
+  flammeche:       { name: 'Flammèche',       type: 'Esprit', power: 9 },
+  peur:            { name: 'Peur',            type: 'Esprit', power: 7 },
+  feu_follet:      { name: 'Feu Follet',      type: 'Esprit', power: 12 },
+  caillou:         { name: 'Jet de Caillou',  type: 'Terre',  power: 9 },
+  farce:           { name: 'Farce',           type: 'Terre',  power: 6 },
+  soin:            { name: 'Soin des Bois',   type: 'Fée',    power: 0, effect: 'heal' },
+  ruade:           { name: 'Ruade',           type: 'Fée',    power: 11 },
+  eclat_feerique:  { name: 'Éclat Féerique',  type: 'Fée',    power: 13 },
+  charge_maudite:  { name: 'Charge Maudite',  type: 'Esprit', power: 14 },
+  malefice:        { name: 'Maléfice',        type: 'Esprit', power: 10 },
 };
 
-/* -------------------------------------------------------------------------
-   ENTITÉS PAR ÉCRAN — PNJ, objets, ennemis, panneaux, points de quête.
-   Les positions (x, y) sont en TUILES.
-   ------------------------------------------------------------------------- */
-const SCREENS = {
-  '1,1': {
-    name: 'Village d’Olloy',
-    npcs: [
-      {
-        id: 'ancien',
-        x: 7, y: 8, color: '#c9a23a', kind: 'elder',
-        name: 'L’Ancien du village',
-        dialogue: [
-          'Bienvenue, jeune âme courageuse.',
-          'Depuis que le Sanglier Maudit hante nos bois, le grand cheval Bayard a disparu.',
-          'Seules les trois Pierres de Fée peuvent rouvrir la voie de la clairière.',
-          'Cherche-les : dans la Forêt du Nord, près de la Semois, et dans la Grotte des Nutons.',
-        ],
-      },
-    ],
-    items: [],
-    enemies: [],
-    signs: [
-      { x: 10, y: 6, text: 'Olloy-sur-Viroin — Au Nord la forêt, à l’Ouest la rivière, à l’Est le Bois Sombre.' },
-    ],
+/* Espèces : base = stats au niveau 0 */
+const SPECIES = {
+  follet: {
+    name: 'Follet', art: 'follet', type: 'Esprit',
+    base: { hp: 20, atk: 10, def: 6, spd: 12 },
+    moves: ['flammeche', 'peur', 'feu_follet'],
+    dex: 'Un esprit follet de la forêt. Il danse au-dessus des tourbières.',
   },
-
-  '1,0': {
-    name: 'Forêt du Nord',
-    npcs: [
-      {
-        id: 'fee',
-        x: 8, y: 2, color: '#7fd0ff', kind: 'fairy',
-        name: 'La Fée de la Semois',
-        dialogue: [
-          'Ah... une mortelle au cœur pur s’aventure jusqu’à moi.',
-          'Coupe les buissons qui m’entourent et la Pierre de Lune se révélera.',
-          'Prends garde aux sangliers : leurs défenses sont aussi dures que leur rancune.',
-        ],
-      },
-    ],
-    items: [
-      { id: 'pierre_lune', x: 8, y: 6, type: 'stone', label: 'Pierre de Lune' },
-    ],
-    enemies: [
-      { type: 'boar', x: 4, y: 7 },
-      { type: 'boar', x: 12, y: 4 },
-    ],
-    signs: [],
+  sanglier: {
+    name: 'Marcassin', art: 'sanglier', type: 'Bête',
+    base: { hp: 26, atk: 11, def: 9, spd: 7 },
+    moves: ['charge', 'coup_de_boutoir'],
+    dex: 'Jeune sanglier des Ardennes, têtu et bagarreur.',
   },
-
-  '0,1': {
-    name: 'Rivière de la Semois',
-    npcs: [
-      {
-        id: 'bucheron',
-        x: 3, y: 5, color: '#a86b3c', kind: 'man',
-        name: 'Le Bûcheron',
-        dialogue: [
-          'Hé, l’ami ! Méfie-toi de l’eau, elle est profonde et froide.',
-          'On raconte qu’une Pierre de Rivière brille de l’autre côté du pont.',
-          'Les feux follets dansent par ici la nuit... ne te laisse pas charmer.',
-        ],
-      },
-    ],
-    items: [
-      { id: 'pierre_riviere', x: 2, y: 2, type: 'stone', label: 'Pierre de Rivière' },
-      { id: 'coeur_riv', x: 12, y: 6, type: 'heart' },
-    ],
-    enemies: [
-      { type: 'spirit', x: 13, y: 5 },
-    ],
-    signs: [],
+  loup: {
+    name: 'Loup d’Ardenne', art: 'loup', type: 'Bête',
+    base: { hp: 24, atk: 12, def: 7, spd: 11 },
+    moves: ['morsure', 'hurlement', 'charge'],
+    dex: 'Le loup gris des grands bois. On l’entend hurler les nuits de pleine lune.',
   },
-
-  '2,1': {
-    name: 'Bois Sombre',
-    npcs: [],
-    items: [
-      { id: 'ruby1', x: 4, y: 2, type: 'ruby' },
-      { id: 'ruby2', x: 6, y: 8, type: 'ruby' },
-      { id: 'coeur_bois', x: 8, y: 6, type: 'heart' },
-    ],
-    enemies: [
-      { type: 'boar', x: 6, y: 3 },
-      { type: 'spirit', x: 12, y: 2 },
-      { type: 'spirit', x: 5, y: 8 },
-    ],
-    signs: [],
+  nuton: {
+    name: 'Nuton', art: 'nuton', type: 'Terre',
+    base: { hp: 22, atk: 8, def: 11, spd: 8 },
+    moves: ['caillou', 'farce'],
+    dex: 'Petit lutin forgeron qui vit sous les rochers.',
   },
-
-  '2,0': {
-    name: 'Grotte des Nutons',
-    npcs: [
-      {
-        id: 'nuton',
-        x: 8, y: 5, color: '#9b7bd4', kind: 'nuton',
-        name: 'Un Nuton',
-        dialogue: [
-          'Hihihi ! Un visiteur dans notre grotte !',
-          'Nous, les Nutons, gardons la Pierre des Profondeurs depuis mille ans.',
-          'Prouve ta valeur en chassant les ombres, et elle sera tienne.',
-        ],
-      },
-    ],
-    items: [
-      { id: 'pierre_nuton', x: 8, y: 7, type: 'stone', label: 'Pierre des Profondeurs' },
-    ],
-    enemies: [
-      { type: 'spirit', x: 4, y: 4 },
-      { type: 'spirit', x: 11, y: 6 },
-    ],
-    signs: [
-      { x: 6, y: 5, text: 'Grotte des Nutons — Ici dort la troisième Pierre de Fée.' },
-    ],
+  bayard: {
+    name: 'Bayard', art: 'bayard', type: 'Fée',
+    base: { hp: 30, atk: 13, def: 10, spd: 13 },
+    moves: ['ruade', 'eclat_feerique', 'soin'],
+    dex: 'Le cheval-fée légendaire, fidèle aux Quatre Fils Aymon.',
   },
-
-  '1,2': {
-    name: 'Clairière du Sanglier',
-    npcs: [],
-    items: [],
-    enemies: [], // le boss est ajouté dynamiquement
-    boss: { type: 'boss', x: 8, y: 5 },
-    signs: [],
+  sanglier_maudit: {
+    name: 'Sanglier Maudit', art: 'sanglier_maudit', type: 'Esprit',
+    base: { hp: 58, atk: 16, def: 12, spd: 9 },
+    moves: ['charge_maudite', 'malefice', 'coup_de_boutoir'],
+    dex: 'La bête maudite qui terrorise les Ardennes.',
   },
 };
 
-/* Voisins de transition entre écrans : direction -> [col, row] cible */
-function neighborKey(col, row, dir) {
-  if (dir === 'up') return (col) + ',' + (row - 1);
-  if (dir === 'down') return (col) + ',' + (row + 1);
-  if (dir === 'left') return (col - 1) + ',' + row;
-  if (dir === 'right') return (col + 1) + ',' + row;
+/* ---- Progression ---- */
+function statAt(base, level, isHp) {
+  if (isHp) return Math.round(base + base * level * 0.11 + level * 3);
+  return Math.round(base + base * level * 0.07);
+}
+function xpForLevel(level) { return 14 + level * level * 4; }
+function xpReward(enemy) { return Math.round(enemy.level * 7 + 6); }
+
+/* Crée une instance de créature */
+function makeCreature(speciesId, level) {
+  const sp = SPECIES[speciesId];
+  const maxHp = statAt(sp.base.hp, level, true);
+  return {
+    speciesId, art: sp.art, type: sp.type,
+    name: sp.name, level,
+    maxHp, hp: maxHp,
+    atk: statAt(sp.base.atk, level),
+    def: statAt(sp.base.def, level),
+    spd: statAt(sp.base.spd, level),
+    atkStage: 0,                 // modificateur temporaire (Hurlement)
+    moves: sp.moves.slice(),
+    xp: 0, xpNext: xpForLevel(level),
+  };
+}
+
+/* Recalcule les stats après un gain de niveau (conserve le ratio de PV) */
+function recomputeStats(cr) {
+  const sp = SPECIES[cr.speciesId];
+  const ratio = cr.hp / cr.maxHp;
+  cr.maxHp = statAt(sp.base.hp, cr.level, true);
+  cr.atk = statAt(sp.base.atk, cr.level);
+  cr.def = statAt(sp.base.def, cr.level);
+  cr.spd = statAt(sp.base.spd, cr.level);
+  cr.hp = Math.max(1, Math.round(cr.maxHp * ratio));
+}
+
+/* Ajoute de l'XP, renvoie le nombre de niveaux gagnés */
+function gainXp(cr, amount) {
+  let levels = 0;
+  cr.xp += amount;
+  while (cr.xp >= cr.xpNext && cr.level < 50) {
+    cr.xp -= cr.xpNext;
+    cr.level++;
+    levels++;
+    recomputeStats(cr);
+    cr.hp = cr.maxHp; // soin partiel à la montée de niveau
+    cr.xpNext = xpForLevel(cr.level);
+  }
+  return levels;
 }
